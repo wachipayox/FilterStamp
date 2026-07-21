@@ -1,0 +1,14 @@
+{
+  "required": true,
+  "package": "com.wachi.filterstamp.mixins",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "create.FilteringRendererMixin",
+    "create.RedstoneLinkHUDRenderMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  },
+  "client": [
+  ]
+}
