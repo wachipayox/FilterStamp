@@ -1,5 +1,6 @@
 package com.wachi.filterstamp.fstamp;
 
+import com.wachi.filterstamp.playerdata.PlayerFilterStampHandler;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -29,12 +30,8 @@ public class FStampsHotbar implements INBTSerializable<CompoundTag> {
         return selectedStamp;
     }
 
-    public int maxSize(){
-        return 8;
-    }
-
     public void newSlot(){
-        if(stampHolders.size() < maxSize()) stampHolders.add(new FStampHolder());
+        if(stampHolders.size() < PlayerFilterStampHandler.MAX_SLOTS_PER_HOTBAR) stampHolders.add(new FStampHolder());
     }
 
     public void removeSlot(int i){
@@ -48,11 +45,13 @@ public class FStampsHotbar implements INBTSerializable<CompoundTag> {
         if (!slotExists(index) || stampHolders.size() < 2 || direction == 0) return;
         int dir = Integer.signum(direction);
 
-        FStampHolder stampHolder = stampHolders.get(index);
+        int dest = clampMovement(index, dir);
+        FStampHolder source = stampHolders.get(index), destiny = stampHolders.get(dest);
 
-        Collections.swap(stampHolders, index, clampMovement(index, dir));
+        Collections.swap(stampHolders, index, dest);
 
-        if(selectedStamp == index) clampSelected(stampHolders.indexOf(stampHolder));
+        if(selectedStamp == index) clampSelected(stampHolders.indexOf(source));
+        else if(selectedStamp == dest) clampSelected(stampHolders.indexOf(destiny));
     }
 
     public @Nullable FStampHolder getSlot(int i){
@@ -71,7 +70,6 @@ public class FStampsHotbar implements INBTSerializable<CompoundTag> {
 
     @Override
     public CompoundTag serializeNBT(HolderLookup.Provider provider) {
-        stampHolders.removeIf(holder -> holder.getItems().isEmpty());
         var cTag = simpleSerialization(provider);
         var lTag = new ListTag();
 

@@ -15,7 +15,11 @@ import java.util.*;
 
 public class PlayerFilterStampHandler implements INBTSerializable<CompoundTag> {
 
-    private final Map<UUID, FStampsHotbar> hotbars = new HashMap<>();
+    public static final int MAX_HOTBARS = 32;
+    public static final int MAX_SLOTS_PER_HOTBAR = 8;
+    public static final int MAX_NAME_LENGTH = 32;
+
+    private final LinkedHashMap<UUID, FStampsHotbar> hotbars = new LinkedHashMap<>();
     private UUID selectedHotbar = null;
 
     public static final StreamCodec<RegistryFriendlyByteBuf, PlayerFilterStampHandler> STREAM_CODEC =
@@ -33,14 +37,36 @@ public class PlayerFilterStampHandler implements INBTSerializable<CompoundTag> {
     }
 
     public void createHotbar(String name, boolean select){
+        String finalName = name;
+        for(int i = 0; i < 33; i++){
+            int finalI = i;
+
+            if(!hotbars.values().stream().anyMatch(
+                    h -> finalI == 0 ? h.getName().equals(finalName) : h.getName().equals(finalName + " (" + finalI + ")")
+            )) {
+                name = i == 0 ? name : name + " (" + i + ")";
+                break;
+            }
+        }
+
+        if(hotbars.size() >= MAX_HOTBARS || !isNameAllowed(name)) return;
+
         var id = UUID.randomUUID();
-        hotbars.put(id, new FStampsHotbar(name));
+        hotbars.putFirst(id, new FStampsHotbar(name));
         if(select) setSelectedHotbar(id);
+    }
+
+    public boolean isNameAllowed(String name){
+        return name.length() <= MAX_NAME_LENGTH && !name.isBlank();
     }
 
     public void removeHotbar(UUID id){
         hotbars.remove(id);
-        if(selectedHotbar.equals(id)) setSelectedHotbar(null);
+        if(Objects.equals(selectedHotbar, id)) setSelectedHotbar(null);
+    }
+
+    public Map<UUID, FStampsHotbar> getHotbars() {
+        return Collections.unmodifiableMap(hotbars);
     }
 
     public int getSelectedStamp() {
@@ -81,7 +107,9 @@ public class PlayerFilterStampHandler implements INBTSerializable<CompoundTag> {
 
     public CompoundTag commonSerialization(){
         var cTag = new CompoundTag();
-        cTag.putUUID("selectedHotbar", getSelectedHotbar());
+
+        if(getSelectedHotbar() != null)
+            cTag.putUUID("selectedHotbar", getSelectedHotbar());
 
         return cTag;
     }
@@ -120,14 +148,20 @@ public class PlayerFilterStampHandler implements INBTSerializable<CompoundTag> {
     public void deserializeNBT(HolderLookup.Provider provider, CompoundTag cTag) {
         hotbars.clear();
 
-        for (String hotbarID : cTag.getCompound("stampHotbars").getAllKeys()) {
+        var hotbarsTag = cTag.getCompound("stampHotbars");
+        for (String hotbarID : hotbarsTag.getAllKeys()) {
             hotbars.put(
                     UUID.fromString(hotbarID),
-                    new FStampsHotbar(provider, cTag.getCompound(hotbarID))
+                    new FStampsHotbar(provider, hotbarsTag.getCompound(hotbarID))
             );
         }
-        setSelectedHotbar(cTag.getUUID("selectedHotbar"));
+        setSelectedHotbar(
+                cTag.hasUUID("selectedHotbar")
+                        ? cTag.getUUID("selectedHotbar")
+                        : null
+        );
 
+        /// todo: mover a una comprobacion del hud cuando este exista, temporalmente estará aqui
         if(FMLEnvironment.dist.isClient()) {
             var slot = getSlot(getSelectedStamp());
             if(slot != null && slot.getItems().size() < HudInfo.getLastSize())
@@ -154,5 +188,7 @@ public class PlayerFilterStampHandler implements INBTSerializable<CompoundTag> {
     public void setSelectedHotbar(UUID newSelection) {
         if(newSelection != null && !hotbars.containsKey(newSelection)) return;
         this.selectedHotbar = newSelection;
+
+        if(selectedHotbar != null) hotbars.putFirst(getSelectedHotbar(), hotbars.get(getSelectedHotbar()));
     }
 }

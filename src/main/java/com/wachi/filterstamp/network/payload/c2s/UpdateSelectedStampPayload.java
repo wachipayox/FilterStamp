@@ -1,6 +1,7 @@
 package com.wachi.filterstamp.network.payload.c2s;
 
 import com.wachi.filterstamp.FilterStamp;
+import com.wachi.filterstamp.fstamp.FStampsHotbar;
 import com.wachi.filterstamp.playerdata.FilterStampDataAttachments;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
@@ -35,7 +36,9 @@ public record UpdateSelectedStampPayload(int selected) implements CustomPacketPa
             return;
         }
 
-        player.getData(FilterStampDataAttachments.HANDLER).clampSelected(payload.selected);
+        if(player.getData(FilterStampDataAttachments.HANDLER)
+                .getCurrentHotbar() instanceof FStampsHotbar hBar)
+            hBar.clampSelected(payload.selected);
     }
 
     @SubscribeEvent

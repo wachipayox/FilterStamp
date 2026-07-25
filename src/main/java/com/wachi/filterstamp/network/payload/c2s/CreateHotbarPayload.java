@@ -2,6 +2,7 @@ package com.wachi.filterstamp.network.payload.c2s;
 
 import com.wachi.filterstamp.FilterStamp;
 import com.wachi.filterstamp.playerdata.FilterStampDataAttachments;
+import com.wachi.filterstamp.playerdata.PlayerFilterStampHandler;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -21,8 +22,8 @@ public record CreateHotbarPayload(String name) implements CustomPacketPayload {
 
     public static final StreamCodec<RegistryFriendlyByteBuf, CreateHotbarPayload> STREAM_CODEC =
             StreamCodec.of(
-                    (buffer, payload) -> buffer.writeUtf(payload.name()),
-                    (buffer) -> new CreateHotbarPayload(buffer.readUtf())
+                    (buffer, payload) -> buffer.writeUtf(payload.name(), PlayerFilterStampHandler.MAX_NAME_LENGTH),
+                    (buffer) -> new CreateHotbarPayload(buffer.readUtf(PlayerFilterStampHandler.MAX_NAME_LENGTH))
             );
 
     @Override
