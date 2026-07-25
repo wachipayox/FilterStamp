@@ -18,9 +18,9 @@
   "key.filter_stamp.use": "Use filter stamp",
   "key.categories.filter_stamp": "Create: Filter Stamps",
   "hud.filter_stamp.use_stamp": "Press %s to use Filter Stamp",
-  "key.filter_stamp.sel_right": "Change stamp selection to right",
-  "key.filter_stamp.sel_left": "Change stamp selection to left",
-  "hud.filter_stamp.filter_cost": "(cost: %s filters)",
-  "key.filter_stamp.sel_down": "Select down slot in stamp",
-  "key.filter_stamp.sel_up": "Select up slot in stamp"
+  "key.filter_stamp.sel_right": "Select right item in Filter Stamp",
+  "key.filter_stamp.sel_left": "Select left item in Filter Stamp",
+  "hud.filter_stamp.filter_cost": "(requires a filter)",
+  "key.filter_stamp.sel_down": "Select Filter Stamp below",
+  "key.filter_stamp.sel_up": "Select Filter Stamp above"
 }

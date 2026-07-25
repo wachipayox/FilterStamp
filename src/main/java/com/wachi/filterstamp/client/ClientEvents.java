@@ -9,7 +9,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 public class ClientEvents {
 
-    public static void moveSelectedStamp(boolean left){
+    public static void moveSelectedStamp(boolean up){
         if(!(Minecraft.getInstance().player instanceof Player pl)) return;
         var data = pl.getData(FilterStampDataAttachments.HANDLER);
 
@@ -18,15 +18,15 @@ public class ClientEvents {
                 || data.getCurrentHotbarSize() < 2
         ) return;
 
-        if(left) data.selectLeft();
-        else data.selectRight();
+        if(up) data.selectUp();
+        else data.selectDown();
 
         HudInfo.changeVindex(null);
 
         PacketDistributor.sendToServer(new UpdateSelectedStampPayload(data.getSelectedStamp()));
     }
 
-    public static void selectInStamp(boolean up){
+    public static void moveSelectedItem(boolean left){
         if(!(Minecraft.getInstance().player instanceof Player pl)) return;
         var data = pl.getData(FilterStampDataAttachments.HANDLER);
 
@@ -37,8 +37,8 @@ public class ClientEvents {
         if(slot == null) return;
 
         Integer v = HudInfo.getvIndex();
-        if(v == null) v = up ? slot.getItems().size() : -1;
-        if(up) v--;
+        if(v == null) v = left ? slot.getItems().size() : -1;
+        if(left) v--;
         else v++;
 
         HudInfo.changeVindex(v);

@@ -125,11 +125,11 @@ public class FStampsHotbar implements INBTSerializable<CompoundTag> {
         selectedStamp = Math.clamp(selectedStamp, 0, stampHolders.size() - 1);
     }
 
-    public void selectRight(){
+    public void selectDown(){
         clampSelected(clampMovement(selectedStamp, 1));
     }
 
-    public void selectLeft(){
+    public void selectUp(){
         clampSelected(clampMovement(selectedStamp, -1));
     }
 

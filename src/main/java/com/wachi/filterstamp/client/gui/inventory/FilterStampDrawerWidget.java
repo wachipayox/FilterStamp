@@ -481,11 +481,11 @@ public class FilterStampDrawerWidget extends AbstractWidget {
             }
             return false;
         }
-        if (keyCode == GLFW.GLFW_KEY_LEFT) {
+        if (keyCode == GLFW.GLFW_KEY_UP) {
             ClientEvents.moveSelectedStamp(true);
             return true;
         }
-        if (keyCode == GLFW.GLFW_KEY_RIGHT) {
+        if (keyCode == GLFW.GLFW_KEY_DOWN) {
             ClientEvents.moveSelectedStamp(false);
             return true;
         }

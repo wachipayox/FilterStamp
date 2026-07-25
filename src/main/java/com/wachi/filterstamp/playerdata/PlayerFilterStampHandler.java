@@ -169,12 +169,12 @@ public class PlayerFilterStampHandler implements INBTSerializable<CompoundTag> {
         }
     }
 
-    public void selectRight(){
-        if(isHotbarValid()) getCurrentHotbar().selectRight();
+    public void selectDown(){
+        if(isHotbarValid()) getCurrentHotbar().selectDown();
     }
 
-    public void selectLeft(){
-        if(isHotbarValid()) getCurrentHotbar().selectLeft();
+    public void selectUp(){
+        if(isHotbarValid()) getCurrentHotbar().selectUp();
     }
 
     public int getCurrentHotbarSize(){

@@ -12,14 +12,14 @@ public class ClientKeyPress {
 
     @SubscribeEvent
     public static void detectKeyPress(ClientTickEvent.Post event) {
-        while(FilterStampKeys.SEL_RIGHT.get().consumeClick())
+        while(FilterStampKeys.SELECT_STAMP_DOWN.get().consumeClick())
             ClientEvents.moveSelectedStamp(false);
-        while(FilterStampKeys.SEL_LEFT.get().consumeClick())
+        while(FilterStampKeys.SELECT_STAMP_UP.get().consumeClick())
             ClientEvents.moveSelectedStamp(true);
-        while(FilterStampKeys.SEL_UP.get().consumeClick())
-            ClientEvents.selectInStamp(true);
-        while(FilterStampKeys.SEL_DOWN.get().consumeClick())
-            ClientEvents.selectInStamp(false);
+        while(FilterStampKeys.SELECT_ITEM_RIGHT.get().consumeClick())
+            ClientEvents.moveSelectedItem(false);
+        while(FilterStampKeys.SELECT_ITEM_LEFT.get().consumeClick())
+            ClientEvents.moveSelectedItem(true);
 
         while(FilterStampKeys.USE_STAMP.get().consumeClick())
             useStampKeyPressed();

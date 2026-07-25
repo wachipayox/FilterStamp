@@ -8,6 +8,7 @@ import com.wachi.filterstamp.playerdata.FilterStampDataAttachments;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
+import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -16,8 +17,10 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 
 import javax.annotation.Nullable;
 
-@EventBusSubscriber
+@EventBusSubscriber(value = Dist.CLIENT)
 public class HudInfo {
+
+    private static final int FADE_TICKS = 20;
 
     public static FilteringBehaviour lookingAt_filterBehaviour = null;
     public static LinkBehaviour lookingAt_linkBehaviour = null;
@@ -61,7 +64,7 @@ public class HudInfo {
             lookingAt_filterBehaviour = null;
             lookingAt_linkBehaviour = null;
 
-            if(hudShow < 20)
+            if(hudShow < FADE_TICKS)
                 hudShow++;
 
         } else if(hudShow > 0)
@@ -70,6 +73,10 @@ public class HudInfo {
 
     public static boolean hudShouldRender(){
         return hudShow > 0;
+    }
+
+    public static float getVisibility() {
+        return hudShow / (float) FADE_TICKS;
     }
 
     public static void setLookingAtFilter(FilteringBehaviour behaviour) {
@@ -81,8 +88,9 @@ public class HudInfo {
     }
 
     public static @Nullable MutableComponent getTooltip(boolean rLink){
-        assert Minecraft.getInstance().level == null || Minecraft.getInstance().player == null;
-        var data = Minecraft.getInstance().player.getData(FilterStampDataAttachments.HANDLER);
+        var player = Minecraft.getInstance().player;
+        if (player == null) return null;
+        var data = player.getData(FilterStampDataAttachments.HANDLER);
 
         if(
                 !data.slotExists(data.getSelectedStamp())
@@ -94,18 +102,10 @@ public class HudInfo {
                 FilterStampKeys.USE_STAMP.get().getKey().getDisplayName()
         );
 
-        int filters = (int) data.getSlot(data.getSelectedStamp()).getItems().stream()
-                .filter(
-                        stack -> stack.getItem() instanceof FilterItem
-                ).count();
-
-        if(filters > 0)
-            mc.append(" ").append(
-                    Component.translatable(
-                            "hud.filter_stamp.filter_cost",
-                            (rLink ? filters : 1)
-                    )
-            );
+        if(!rLink && data.getSlot(data.getSelectedStamp()).getItems().stream()
+                .anyMatch(stack -> stack.getItem() instanceof FilterItem)
+        )
+            mc.append(" ").append(Component.translatable("hud.filter_stamp.filter_cost"));
 
         return mc;
     }
