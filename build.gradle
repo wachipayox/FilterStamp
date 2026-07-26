@@ -115,6 +115,7 @@ configurations {
 
 repositories {
     maven { url "https://maven.blamejared.com" } // JEI
+    maven { url "https://maven.terraformersmc.com/releases" } // EMI
 
     maven { url = "https://maven.createmod.net" } // Create, Ponder, Flywheel
     maven { url = "https://maven.ithundxr.dev/snapshots" } // Registrate
@@ -125,6 +126,10 @@ dependencies {
     compileOnly("mezz.jei:jei-${minecraft_version}-common-api:${jei_version}")
     compileOnly("mezz.jei:jei-${minecraft_version}-neoforge-api:${jei_version}")
     localRuntime("mezz.jei:jei-${minecraft_version}-neoforge:${jei_version}")
+
+    // EMI
+    compileOnly("dev.emi:emi-neoforge:${emi_version}+${minecraft_version}:api")
+    localRuntime("dev.emi:emi-neoforge:${emi_version}+${minecraft_version}")
 
     // Create
     implementation("com.simibubi.create:create-${minecraft_version}:${create_version}:slim") { transitive = false }
@@ -146,6 +151,7 @@ var generateModMetadata = tasks.register("generateModMetadata", ProcessResources
             mod_name               : mod_name,
             mod_license            : mod_license,
             mod_version            : mod_version,
+            create_version_range         : create_version_range
     ]
     inputs.properties replaceProperties
     expand replaceProperties

@@ -22,6 +22,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.network.chat.Component;
@@ -84,7 +85,9 @@ public class FilterStampDrawerWidget extends AbstractWidget {
 
     private final AbstractContainerScreen<?> screen;
     private final @Nullable InventoryScreen inventoryScreen;
+    private final @Nullable CreativeModeInventoryScreen creativeScreen;
     private final @Nullable AbstractWidget recipeButton;
+    private final List<AbstractWidget> creativeWidgets;
     private final FilterStampHotbarSelector selector;
 
     private ViewMode mode;
@@ -113,12 +116,15 @@ public class FilterStampDrawerWidget extends AbstractWidget {
     private boolean recipeBookWasVisible;
     private ViewMode recipeBookReturnMode = ViewMode.HIDDEN;
 
-    public FilterStampDrawerWidget(AbstractContainerScreen<?> screen, @Nullable AbstractWidget recipeButton) {
+    public FilterStampDrawerWidget(AbstractContainerScreen<?> screen, @Nullable AbstractWidget recipeButton,
+                                   List<AbstractWidget> creativeWidgets) {
         super(0, 0, screen.width, screen.height, Component.translatable("gui.filter_stamp.drawer"));
         this.screen = screen;
         this.inventoryScreen = screen instanceof InventoryScreen inventory ? inventory : null;
+        this.creativeScreen = screen instanceof CreativeModeInventoryScreen creative ? creative : null;
         this.recipeButton = recipeButton;
-        this.mode = inventoryScreen == null ? ViewMode.CURRENT : rememberedInventoryMode;
+        this.creativeWidgets = List.copyOf(creativeWidgets);
+        this.mode = isPlayerInventoryScreen() ? rememberedInventoryMode : ViewMode.CURRENT;
         this.selector = new FilterStampHotbarSelector(this::getHandler, this::playClickSound);
         if (inventoryScreen != null && inventoryScreen.getRecipeBookComponent().isVisible()) {
             recipeBookWasVisible = true;
@@ -149,7 +155,7 @@ public class FilterStampDrawerWidget extends AbstractWidget {
         guiGraphics.pose().pushPose();
         guiGraphics.pose().translate(0.0F, 0.0F, DRAWER_Z);
         try {
-            if (inventoryScreen != null) renderModeSwitch(guiGraphics, mouseX, mouseY);
+            if (modeTarget != null) renderModeSwitch(guiGraphics, mouseX, mouseY);
             if (mode == ViewMode.HIDDEN || panel == null) return;
 
             if (mode == ViewMode.SELECTOR) {
@@ -159,7 +165,7 @@ public class FilterStampDrawerWidget extends AbstractWidget {
             }
 
             renderSavedItemDrag(guiGraphics, mouseX, mouseY);
-            if (inventoryScreen == null && draggedSavedStack.isEmpty()) {
+            if (!isPlayerInventoryScreen() && draggedSavedStack.isEmpty()) {
                 renderHoveredTooltip(guiGraphics, mouseX, mouseY);
             }
         } finally {
@@ -168,7 +174,7 @@ public class FilterStampDrawerWidget extends AbstractWidget {
     }
 
     public void renderTooltipOverContainer(GuiGraphics guiGraphics, int mouseX, int mouseY) {
-        if (inventoryScreen == null || !draggedSavedStack.isEmpty()) return;
+        if (!isPlayerInventoryScreen() || !draggedSavedStack.isEmpty()) return;
         refreshState();
         if (mode == ViewMode.HIDDEN) return;
 
@@ -281,7 +287,7 @@ public class FilterStampDrawerWidget extends AbstractWidget {
 
     private void renderHoveredTooltip(GuiGraphics guiGraphics, int mouseX, int mouseY) {
         var font = Minecraft.getInstance().font;
-        if (inventoryScreen != null && FilterStampPanelLayout.contains(modeTarget, mouseX, mouseY)) {
+        if (modeTarget != null && FilterStampPanelLayout.contains(modeTarget, mouseX, mouseY)) {
             guiGraphics.renderTooltip(font, Component.translatable("gui.filter_stamp.mode." + mode.name().toLowerCase(Locale.ROOT)), mouseX, mouseY);
             return;
         }
@@ -328,7 +334,7 @@ public class FilterStampDrawerWidget extends AbstractWidget {
         refreshState();
 
         if (handleRecipeBookClick(mouseX, mouseY, button)) return true;
-        if (inventoryScreen != null && button == 0 && FilterStampPanelLayout.contains(modeTarget, mouseX, mouseY)) {
+        if (modeTarget != null && button == 0 && FilterStampPanelLayout.contains(modeTarget, mouseX, mouseY)) {
             cycleMode();
             playClickSound();
             return true;
@@ -489,7 +495,7 @@ public class FilterStampDrawerWidget extends AbstractWidget {
             ClientEvents.moveSelectedStamp(false);
             return true;
         }
-        if (inventoryScreen != null && keyCode == GLFW.GLFW_KEY_ESCAPE) {
+        if (isPlayerInventoryScreen() && keyCode == GLFW.GLFW_KEY_ESCAPE) {
             setMode(ViewMode.HIDDEN);
             return true;
         }
@@ -638,7 +644,7 @@ public class FilterStampDrawerWidget extends AbstractWidget {
     private void refreshState() {
         syncRecipeBookState();
         PlayerFilterStampHandler handler = getHandler().orElse(null);
-        if (inventoryScreen != null && mode == ViewMode.CURRENT && (handler == null || !handler.isHotbarValid())) {
+        if (isPlayerInventoryScreen() && mode == ViewMode.CURRENT && (handler == null || !handler.isHotbarValid())) {
             mode = ViewMode.HIDDEN;
             rememberedInventoryMode = ViewMode.HIDDEN;
             resetTransientInteractions();
@@ -646,7 +652,7 @@ public class FilterStampDrawerWidget extends AbstractWidget {
         filters = handler != null && handler.getCurrentHotbarStamps() != null
                 ? List.copyOf(handler.getCurrentHotbarStamps()) : List.of();
 
-        if (inventoryScreen != null) refreshInventoryLayout();
+        if (isPlayerInventoryScreen()) refreshInventoryLayout();
         else refreshCreateLayout(handler != null && handler.isHotbarValid());
 
         if (mode == ViewMode.CURRENT) refreshStampTargets();
@@ -686,8 +692,7 @@ public class FilterStampDrawerWidget extends AbstractWidget {
             int desiredLeft = fitsBesideInventory
                     ? (screen.width - totalWidth) / 2 + panelWidth + PANEL_GAP
                     : (screen.width - screen.getXSize()) / 2;
-            ((AbstractContainerScreenAccessor) screen).filterStamp$setLeftPos(desiredLeft);
-            moveRecipeButton();
+            moveInventoryTo(desiredLeft);
             ownsInventoryPosition = true;
 
             int panelX = fitsBesideInventory ? screen.getGuiLeft() - PANEL_GAP - panelWidth : 2;
@@ -709,7 +714,17 @@ public class FilterStampDrawerWidget extends AbstractWidget {
             panel = new Rect2i(panelX, panelY, panelWidth, panelHeight);
             extraArea = panel;
         }
-        modeTarget = new Rect2i(screen.getGuiLeft() + 26, screen.getGuiTop() + 64, 14, 14);
+        modeTarget = getModeTarget();
+    }
+
+    private @Nullable Rect2i getModeTarget() {
+        if (inventoryScreen != null) {
+            return new Rect2i(screen.getGuiLeft() + 26, screen.getGuiTop() + 64, 14, 14);
+        }
+        if (creativeScreen != null && creativeScreen.isInventoryOpen()) {
+            return new Rect2i(screen.getGuiLeft() + 73, screen.getGuiTop() + 35, 14, 14);
+        }
+        return null;
     }
 
     private void refreshCreateLayout(boolean validHotbar) {
@@ -803,14 +818,14 @@ public class FilterStampDrawerWidget extends AbstractWidget {
     }
 
     private int getStampVisibleRight(int index) {
-        if (inventoryScreen != null || index < 2) return screen.getGuiLeft();
+        if (isPlayerInventoryScreen() || index < 2) return screen.getGuiLeft();
         int inventoryX = screen.getGuiLeft()
                 + (getCreateBackgroundWidth() - AllGuiTextures.PLAYER_INVENTORY.getWidth()) / 2;
         return inventoryX + 11;
     }
 
     private int getStampY(int index) {
-        if (inventoryScreen != null) return panel.getY() + index * COMPACT_ROW_STEP;
+        if (isPlayerInventoryScreen()) return panel.getY() + index * COMPACT_ROW_STEP;
         int backgroundBottom = screen.getGuiTop() + getCreateBackgroundHeight();
         return index < 2
                 ? backgroundBottom - 31 + index * COMPACT_ROW_STEP
@@ -820,6 +835,10 @@ public class FilterStampDrawerWidget extends AbstractWidget {
     private Optional<PlayerFilterStampHandler> getHandler() {
         var player = Minecraft.getInstance().player;
         return player == null ? Optional.empty() : Optional.of(player.getData(FilterStampDataAttachments.HANDLER));
+    }
+
+    private boolean isPlayerInventoryScreen() {
+        return inventoryScreen != null || creativeScreen != null;
     }
 
     private void cycleMode() {
@@ -838,7 +857,7 @@ public class FilterStampDrawerWidget extends AbstractWidget {
         }
         closeRecipeBook();
         mode = newMode;
-        if (inventoryScreen != null) rememberedInventoryMode = newMode;
+        if (isPlayerInventoryScreen()) rememberedInventoryMode = newMode;
         resetTransientInteractions();
         refreshState();
     }
@@ -858,11 +877,31 @@ public class FilterStampDrawerWidget extends AbstractWidget {
     }
 
     private void restoreVanillaInventoryPosition() {
-        if (inventoryScreen == null) return;
-        int left = inventoryScreen.getRecipeBookComponent().updateScreenPosition(screen.width, screen.getXSize());
-        ((AbstractContainerScreenAccessor) screen).filterStamp$setLeftPos(left);
+        int left;
+        if (inventoryScreen != null) {
+            left = inventoryScreen.getRecipeBookComponent().updateScreenPosition(screen.width, screen.getXSize());
+        } else if (creativeScreen != null) {
+            left = (screen.width - screen.getXSize()) / 2;
+        } else {
+            return;
+        }
+        moveInventoryTo(left);
         ownsInventoryPosition = false;
-        moveRecipeButton();
+    }
+
+    private void moveInventoryTo(int left) {
+        int offset = left - screen.getGuiLeft();
+        if (offset != 0) {
+            ((AbstractContainerScreenAccessor) screen).filterStamp$setLeftPos(left);
+            if (creativeScreen != null) {
+                for (AbstractWidget widget : creativeWidgets) {
+                    widget.setX(widget.getX() + offset);
+                }
+            }
+        }
+        if (inventoryScreen != null) {
+            moveRecipeButton();
+        }
     }
 
     private void moveRecipeButton() {

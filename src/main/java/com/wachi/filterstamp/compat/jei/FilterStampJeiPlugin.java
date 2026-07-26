@@ -15,6 +15,7 @@ import mezz.jei.api.runtime.IClickableIngredient;
 import mezz.jei.api.runtime.IIngredientManager;
 import mezz.jei.api.runtime.IJeiRuntime;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.resources.ResourceLocation;
@@ -44,6 +45,7 @@ public final class FilterStampJeiPlugin implements IModPlugin {
         IIngredientManager ingredientManager = registration.getJeiHelpers().getIngredientManager();
 
         registration.addGuiContainerHandler(InventoryScreen.class, createGuiHandler(ingredientManager));
+        registration.addGuiContainerHandler(CreativeModeInventoryScreen.class, createGuiHandler(ingredientManager));
         registration.addGuiContainerHandler(FilterScreen.class, createGuiHandler(ingredientManager));
         registration.addGuiContainerHandler(AttributeFilterScreen.class, createGuiHandler(ingredientManager));
     }
